@@ -84,6 +84,8 @@ class PermitRegistry {
             table = new Permit[size];
         }
 
+        private:
+
         bool isPrime(int x) {
             if (x < 2)
                 return false;
@@ -100,5 +102,45 @@ class PermitRegistry {
                 candidate++;
             return candidate;
         }
-    
+
+        // spec: LLL-DDDD -> 3 capital letters, a hyphen, 4 digits (length 8)
+        bool isValidPlate(const std::string& plate) {
+            if (plate.size() != 8)
+                return false;
+            for (int i = 0; i < 3; i++)
+                if (plate[i] < 'A' || plate[i] > 'Z')
+                    return false;
+            if (plate[3] != '-')
+                return false;
+            for (int i = 4; i < 8; i++)
+                if (plate[i] < '0' || plate[i] > '9')
+                    return false;
+            return true;
+        }
+
+        // spec: slot i = (h1 + i * h2) mod m
+        int probe(int home, int step, int i, int m) {
+            return (int)(((long long)home + (long long)i * step) % m);
+        }
+
+        /* spec: h = 0, then for every char h = (h * 31 + ASCII(c)) mod m
+        long long is used so the multiplication can never overflow*/
+        int h1(const std::string& plate, int m) {
+            long long h = 0;
+            for (std::size_t i = 0; i < plate.size(); i++)  // size_t used since .size() returns unsigned long long
+                h = (h * 31 + (int)plate[i]) % m;
+            return (int)h;
+        }
+
+        /* spec: 1 + (sum of ASCII codes) mod (m - 1).. the "1 +" guarantees step
+        is never 0 and since m is prime, any step in 1..m-1 is coprime to m, so
+        the probe path visits EVERY slot before it repeats... that is the reason
+        why the size has to stay prime.*/
+        int h2(const std::string& plate, int m) {
+            long long sum = 0;
+            for (size_t i = 0; i < plate.size(); i++)   // size_t same reason as above
+                sum += (int)plate[i];
+            return 1 + (int)(sum % (m - 1));
+        }
+
 };
