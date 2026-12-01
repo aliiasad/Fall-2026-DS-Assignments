@@ -61,6 +61,21 @@ class PermitRegistry {
         int size;        // current table size (always a prime)
 
         public:
+
+        // (private helpers, they touch private data so they live inside the class)
+        // bool isValidPlate(const std::string& plate);
+        // int h1(const std::string& plate, int m);
+        // int h2(const std::string& plate, int m);
+        // int probe(int home, int step, int i, int m);
+        // int scanPath(const std::string& plate, int now, int& examined, int& firstDeleted, int& emptySlot);
+        // int usedSlots();
+        // void rehash(int now);
+        // bool isPrime(int x);
+        // int nextPrime(int x);
+        // keep the prototypes commented out.. cpp doesnt allow prototypes in classes
+        // if the actual func is also implemented inside class
+
+
         // table size starts at 11 in the spec
         PermitRegistry(int startSize = 11) : table(nullptr), size(0) {
             /* spec says the size must always be prime, so if some other number
@@ -85,8 +100,5 @@ class PermitRegistry {
                 candidate++;
             return candidate;
         }
-
-
-
     
 };
