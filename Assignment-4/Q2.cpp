@@ -177,4 +177,14 @@ class PermitRegistry {
             table = newTable;
             size = newSize;
         }
+
+        // used = FULL + DELETED (spec of Part D)
+        int usedSlots() {
+            int used = 0;
+            for (int i = 0; i < size; i++)
+                if (table[i].state != EMPTY)
+                    used++;
+            return used;
+        }
+
 };
