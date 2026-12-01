@@ -862,13 +862,3 @@ int main() {
 
     return 0;
 }
-
-bool isValidBST(TreeNode* root) {
-    if (root == nullptr)
-        return true;
-    if (root->left)
-        return (isValidBST(root->left) && root->data > root->left data);
-
-    if (root->right)
-        return (isValidBST(root->right) && root->data < root->right->data);
-}
