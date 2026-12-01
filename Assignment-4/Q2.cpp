@@ -187,4 +187,50 @@ class PermitRegistry {
             return used;
         }
 
+        /*design note: ONE function walks the probe path for every operation, so
+        the lazy expiry of Part C is written only once.. what it does:
+          -->stops at the first EMPTY slot (examined counts that slot too)
+          -->a FULL slot whose permit is expired turns DELETED right now, prints
+            the Expired line, and the walk carries on as if it was always DELETED
+          -->DELETED slots never stop the walk, but the first one is remembered
+            in firstDeleted (register wants to reuse it)
+          --->returns the slot of the plate if found, else -1
+        at most m probes are made so that a completely full table cannot loop*/
+        int scanPath(const std::string& plate, int now, int& examined,
+        int& firstDeleted, int& emptySlot) {
+            int home = h1(plate, size);
+            int step = h2(plate, size);
+
+            examined = 0;
+            firstDeleted = -1;
+            emptySlot = -1;
+
+            for (int i = 0; i < size; i++) {
+                int slot = probe(home, step, i, size);
+                examined++;
+
+                if (table[slot].state == EMPTY) {
+                    emptySlot = slot;
+                    return -1;
+                }
+
+                // lazy expiry (Part C) - only FULL slots can be expired
+                if (table[slot].state == FULL && table[slot].isExpired(now)) {
+                    table[slot].state = DELETED;
+                    std::cout << "Expired: " << table[slot].plate << " at slot "
+                    << slot << " marked deleted." << std::endl;
+                }
+
+                if (table[slot].state == DELETED) {
+                    if (firstDeleted == -1)
+                        firstDeleted = slot;
+                    continue;
+                }
+
+                // FULL and alive, so compare the plate
+                if (table[slot].plate == plate)
+                    return slot;
+            }
+            return -1;
+        }
 };
