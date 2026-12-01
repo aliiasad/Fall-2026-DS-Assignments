@@ -103,7 +103,7 @@ class PermitRegistry {
             return candidate;
         }
 
-        // spec: LLL-DDDD -> 3 capital letters, a hyphen, 4 digits (length 8)
+        // spec --> LLL-DDDD -> 3 capital letters, a hyphen, 4 digits (length 8)
         bool isValidPlate(const std::string& plate) {
             if (plate.size() != 8)
                 return false;
@@ -118,12 +118,12 @@ class PermitRegistry {
             return true;
         }
 
-        // spec: slot i = (h1 + i * h2) mod m
+        // spec --> slot i = (h1 + i * h2) mod m
         int probe(int home, int step, int i, int m) {
             return (int)(((long long)home + (long long)i * step) % m);
         }
 
-        /* spec: h = 0, then for every char h = (h * 31 + ASCII(c)) mod m
+        /* spec --> h = 0, then for every char h = (h * 31 + ASCII(c)) mod m
         long long is used so the multiplication can never overflow*/
         int h1(const std::string& plate, int m) {
             long long h = 0;
@@ -132,7 +132,7 @@ class PermitRegistry {
             return (int)h;
         }
 
-        /* spec: 1 + (sum of ASCII codes) mod (m - 1).. the "1 +" guarantees step
+        /* spec --> 1 + (sum of ASCII codes) mod (m - 1).. the "1 +" guarantees step
         is never 0 and since m is prime, any step in 1..m-1 is coprime to m, so
         the probe path visits EVERY slot before it repeats... that is the reason
         why the size has to stay prime.*/
@@ -143,4 +143,38 @@ class PermitRegistry {
             return 1 + (int)(sum % (m - 1));
         }
 
+        /*design note --> rehash builds a brand new array of the new prime size and
+        walks the OLD array from slot 0 to size-1 (spec: "in the order of the old
+        slots")... only FULL and not-expired permits are moved. DELETED and expired
+        ones are dropped silently (no Expired line). While moving, every permit
+        simply takes the first EMPTY slot of its path in the new table because
+        the new table has no DELETED slots and no duplicates can exist.*/
+        void rehash(int now) {
+            int newSize = nextPrime(2 * size);
+            Permit* newTable = new Permit[newSize];
+            int moved = 0;
+
+            for (int i = 0; i < size; i++) {
+                if (table[i].state != FULL || table[i].isExpired(now))
+                    continue;
+
+                int home = h1(table[i].plate, newSize);
+                int step = h2(table[i].plate, newSize);
+                for (int k = 0; k < newSize; k++) {
+                    int slot = probe(home, step, k, newSize);
+                    if (newTable[slot].state == EMPTY) {
+                        newTable[slot] = table[i];
+                        moved++;
+                        break;
+                    }
+                }
+            }
+
+            std::cout << "Rehash: size " << size << " -> " << newSize << ", "
+            << moved << " permits moved." << std::endl;
+
+            delete[] table;
+            table = newTable;
+            size = newSize;
+        }
 };
